@@ -198,7 +198,8 @@
 
 			acf.doAction('unmount', $row);
 
-			$row.slideUp(150, function () {
+			var animateMethod = $row.is('tr') ? 'fadeOut' : 'slideUp';
+			$row[animateMethod](150, function () {
 				$row.remove();
 				self.updateRowIndexes();
 
@@ -237,6 +238,20 @@
 			var $clone = $row.clone();
 			$clone.attr('data-id', newId);
 			$clone.data('id', newId);
+
+			// Preserve user-selected <select> and <textarea> values across jQuery clone().
+			var $origSelects = $row.find('select');
+			$clone.find('select').each(function (i) {
+				if ($origSelects.eq(i).length) {
+					$(this).val($origSelects.eq(i).val());
+				}
+			});
+			var $origTextareas = $row.find('textarea');
+			$clone.find('textarea').each(function (i) {
+				if ($origTextareas.eq(i).length) {
+					$(this).val($origTextareas.eq(i).val());
+				}
+			});
 
 			// Replace all old ID occurrences in cloned names and attributes
 			$clone.find('[name*="' + oldId + '"]').each(function () {
@@ -533,6 +548,132 @@
 	/**
 	 * Subfield Builder Controller (for ACF Field Group Editor)
 	 */
+	function reindexSubfields($wrap) {
+		var $list = $wrap.find('.rpk-subfields-list');
+		var $rows = $list.children('.rpk-subfield-row');
+
+		$rows.each(function (idx) {
+			var $row = $(this);
+			var $optRow = $row.next('.rpk-subfield-options-row');
+
+			$row.attr('data-index', idx);
+			$row.find('.rpk-sf-order').text(idx + 1);
+
+			$row.find('[name*="[sub_fields]"]').each(function () {
+				var name = $(this).attr('name');
+				$(this).attr('name', name.replace(/\[sub_fields\]\[[^\]]+\]/, '[sub_fields][' + idx + ']'));
+			});
+
+			if ($optRow.length) {
+				$optRow.attr('data-index', idx);
+				$optRow.find('[name*="[sub_fields]"]').each(function () {
+					var name = $(this).attr('name');
+					$(this).attr('name', name.replace(/\[sub_fields\]\[[^\]]+\]/, '[sub_fields][' + idx + ']'));
+				});
+			}
+		});
+
+		$wrap.find('.rpk-subfields-empty').toggle($rows.length === 0);
+		syncCollapsedChoices($wrap);
+	}
+
+	function syncCollapsedChoices($wrap) {
+		var $settings = $wrap.closest('.acf-field-settings');
+		var $collapsedSelect = $settings.find('select[name$="[collapsed]"]');
+		if (!$collapsedSelect.length) {
+			return;
+		}
+
+		var currentVal = $collapsedSelect.val();
+		var firstOptText = $collapsedSelect.find('option:first').text() || 'Default (None)';
+		$collapsedSelect.empty().append($('<option>', { value: '', text: firstOptText }));
+
+		$wrap.find('.rpk-subfields-list > .rpk-subfield-row').each(function () {
+			var sfName = $(this).find('.rpk-sf-name').val().trim();
+			var sfLabel = $(this).find('.rpk-sf-label').val().trim() || sfName;
+			if (sfName) {
+				$collapsedSelect.append($('<option>', { value: sfName, text: sfLabel }));
+			}
+		});
+
+		if (currentVal && $collapsedSelect.find('option[value="' + currentVal + '"]').length) {
+			$collapsedSelect.val(currentVal);
+		}
+	}
+
+	function updateSubfieldOptionVisibility($row, type) {
+		var $optRow = $row.next('.rpk-subfield-options-row');
+		if (!$optRow.length) {
+			return;
+		}
+
+		var isChoice = ['select', 'checkbox', 'radio', 'button_group'].indexOf(type) !== -1;
+		var isNumber = ['number', 'range'].indexOf(type) !== -1;
+		var isMedia = ['image', 'file'].indexOf(type) !== -1;
+		var isText = ['text', 'textarea', 'number', 'email', 'url', 'password'].indexOf(type) !== -1;
+
+		$optRow.find('.rpk-sf-opt--choices').toggle(isChoice);
+		$optRow.find('.rpk-sf-opt--select-flags').toggle(type === 'select');
+		$optRow.find('.rpk-sf-opt--number-bounds').toggle(isNumber);
+		$optRow.find('.rpk-sf-opt--return-format').toggle(isMedia);
+		$optRow.find('.rpk-sf-opt--placeholder').toggle(isText);
+
+		if (isChoice && !$optRow.find('.rpk-sf-opt-choices').val().trim()) {
+			$optRow.show();
+			$row.find('.rpk-toggle-subfield-options').attr('aria-expanded', 'true');
+		}
+	}
+
+	function initSubfieldsSortable($container) {
+		var $lists = ($container && $container.length)
+			? $container.find('.rpk-subfields-list')
+			: $('.rpk-subfields-list');
+
+		$lists.each(function () {
+			var $list = $(this);
+			if ($list.hasClass('ui-sortable')) {
+				return;
+			}
+			$list.sortable({
+				items: '> .rpk-subfield-row',
+				handle: '.rpk-col-handle',
+				axis: 'y',
+				tolerance: 'pointer',
+				start: function (e, ui) {
+					// Detach paired options row temporarily so it moves cleanly with its parent row
+					var $optRow = ui.item.next('.rpk-subfield-options-row');
+					if ($optRow.length) {
+						$optRow.hide();
+						ui.item.data('rpkOptRow', $optRow.detach());
+					}
+					ui.item.find('.rpk-toggle-subfield-options').attr('aria-expanded', 'false');
+				},
+				stop: function (e, ui) {
+					var $optRow = ui.item.data('rpkOptRow');
+					if ($optRow && $optRow.length) {
+						ui.item.after($optRow);
+						ui.item.removeData('rpkOptRow');
+					}
+					reindexSubfields($list.closest('.rpk-subfields-setting'));
+				}
+			});
+		});
+	}
+
+	$(document).ready(function () {
+		initSubfieldsSortable();
+	});
+
+	acf.addAction('append', function ($el) {
+		initSubfieldsSortable($el);
+	});
+
+	$(document).on('mouseenter', '.rpk-subfields-list', function () {
+		if (!$(this).hasClass('ui-sortable')) {
+			initSubfieldsSortable($(this).closest('.rpk-subfields-setting'));
+		}
+	});
+
 	$(document).on('click', '.rpk-add-subfield', function (e) {
 		e.preventDefault();
 		var $wrap = $(this).closest('.rpk-subfields-setting');
@@ -545,27 +686,88 @@
 			.replace(/{index}/g, nextIdx)
 			.replace(/{id}/g, randId);
 
-		$list.append(html);
+		var $inserted = $(html);
+		$list.append($inserted);
+		reindexSubfields($wrap);
+		initSubfieldsSortable($wrap);
+
+		$inserted.filter('.rpk-subfield-row').find('.rpk-sf-label').focus();
+	});
+
+	$(document).on('click', '.rpk-duplicate-subfield', function (e) {
+		e.preventDefault();
+		var $wrap = $(this).closest('.rpk-subfields-setting');
+		var $row = $(this).closest('.rpk-subfield-row');
+		var $optRow = $row.next('.rpk-subfield-options-row');
+		var randId = Math.random().toString(36).substring(2, 8);
+
+		var $rowClone = $row.clone();
+		$rowClone.find('.rpk-sf-key').val('field_rpk_' + randId);
+		$rowClone.find('.rpk-sf-type').val($row.find('.rpk-sf-type').val());
+		var origName = $rowClone.find('.rpk-sf-name').val();
+		if (origName) {
+			$rowClone.find('.rpk-sf-name').val(origName + '_copy').data('manual', true);
+		}
+
+		var $optClone = $optRow.length ? $optRow.clone() : $();
+		if ($optClone.length) {
+			$optClone.find('textarea').val($optRow.find('textarea').val());
+			$optClone.find('select').val($optRow.find('select').val());
+		}
+
+		var $anchor = $optRow.length ? $optRow : $row;
+		$anchor.after($optClone).after($rowClone);
+		reindexSubfields($wrap);
 	});
 
 	$(document).on('click', '.rpk-delete-subfield', function (e) {
 		e.preventDefault();
+		var $wrap = $(this).closest('.rpk-subfields-setting');
 		var $row = $(this).closest('.rpk-subfield-row');
+		var $optRow = $row.next('.rpk-subfield-options-row');
+		if ($optRow.length) {
+			$optRow.remove();
+		}
 		$row.remove();
+		reindexSubfields($wrap);
+	});
+
+	$(document).on('click', '.rpk-toggle-subfield-options', function (e) {
+		e.preventDefault();
+		var $btn = $(this);
+		var $row = $btn.closest('.rpk-subfield-row');
+		var $optRow = $row.next('.rpk-subfield-options-row');
+		if ($optRow.length) {
+			var isVisible = $optRow.is(':visible');
+			$optRow.toggle(!isVisible);
+			$btn.attr('aria-expanded', isVisible ? 'false' : 'true');
+		}
+	});
+
+	$(document).on('change', '.rpk-sf-type', function () {
+		var $row = $(this).closest('.rpk-subfield-row');
+		var type = $(this).val();
+		$row.attr('data-type', type);
+		updateSubfieldOptionVisibility($row, type);
 	});
 
 	// Auto-slugify subfield label into subfield name
 	$(document).on('input', '.rpk-sf-label', function () {
 		var $row = $(this).closest('.rpk-subfield-row');
 		var $name = $row.find('.rpk-sf-name');
-		if (!$name.data('manual')) {
+		if (typeof $name.data('auto') === 'undefined') {
+			$name.data('auto', !$name.val().trim());
+		}
+		if ($name.data('auto')) {
 			var slug = $(this).val().toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
 			$name.val(slug);
 		}
+		syncCollapsedChoices($row.closest('.rpk-subfields-setting'));
 	});
 
 	$(document).on('input', '.rpk-sf-name', function () {
-		$(this).data('manual', true);
+		$(this).data('auto', false);
+		syncCollapsedChoices($(this).closest('.rpk-subfields-setting'));
 	});
 
 })(jQuery);

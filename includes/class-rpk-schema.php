@@ -170,11 +170,54 @@ class Schema {
 
 		foreach ( $allowed_type_keys as $prop ) {
 			if ( isset( $subfield[ $prop ] ) ) {
-				$normalized[ $prop ] = $subfield[ $prop ];
+				if ( 'choices' === $prop && is_string( $subfield['choices'] ) ) {
+					$normalized['choices'] = self::parse_choices_string( $subfield['choices'] );
+				} elseif ( in_array( $prop, array( 'allow_null', 'multiple', 'ui' ), true ) ) {
+					$normalized[ $prop ] = ! empty( $subfield[ $prop ] ) ? 1 : 0;
+				} else {
+					$normalized[ $prop ] = $subfield[ $prop ];
+				}
 			}
 		}
 
 		return $normalized;
+	}
+
+	/**
+	 * Parse an ACF-style newline-separated choices string ("value : Label" or "value")
+	 * into an associative array.
+	 *
+	 * @param string $raw Raw textarea string.
+	 * @return array
+	 */
+	public static function parse_choices_string( string $raw ): array {
+		$choices = array();
+		$lines   = preg_split( '/\r\n|\r|\n/', trim( $raw ) );
+		if ( ! is_array( $lines ) ) {
+			return $choices;
+		}
+		foreach ( $lines as $line ) {
+			$line = trim( $line );
+			if ( '' === $line ) {
+				continue;
+			}
+			if ( false !== strpos( $line, ' : ' ) ) {
+				$parts = explode( ' : ', $line, 2 );
+				$val   = sanitize_text_field( trim( $parts[0] ) );
+				$label = sanitize_text_field( trim( $parts[1] ) );
+			} elseif ( false !== strpos( $line, ':' ) ) {
+				$parts = explode( ':', $line, 2 );
+				$val   = sanitize_text_field( trim( $parts[0] ) );
+				$label = sanitize_text_field( trim( $parts[1] ) );
+			} else {
+				$val   = sanitize_text_field( $line );
+				$label = $val;
+			}
+			if ( '' !== $val ) {
+				$choices[ $val ] = '' !== $label ? $label : $val;
+			}
+		}
+		return $choices;
 	}
 
 	/**

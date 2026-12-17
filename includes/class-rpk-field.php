@@ -47,6 +47,16 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 		}
 
 		/**
+		 * Normalize field settings before saving to database.
+		 *
+		 * @param array $field Field configuration.
+		 * @return array
+		 */
+		public function update_field( $field ) {
+			return Schema::normalize_field( (array) $field );
+		}
+
+		/**
 		 * Prepare field settings for JSON / PHP export (RPK-D-001).
 		 *
 		 * @param array $field Field configuration.
@@ -77,27 +87,22 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 		}
 
 		/**
-		 * Renders the field settings on the "General" settings tab (ACF 6+) and fallback (ACF 5).
-		 *
-		 * @param array $field Field configuration.
-		 * @return void
-		 */
-		public function render_field_general_settings( array $field ): void {
-			$this->render_subfields_builder_setting( $field );
-			$this->render_layout_setting( $field );
-			$this->render_button_label_setting( $field );
-		}
-
-		/**
-		 * Fallback settings renderer for ACF 5.
+		 * Renders the field settings on the "General" settings tab (ACF 6+) and all settings on ACF 5.
 		 *
 		 * @param array $field Field configuration.
 		 * @return void
 		 */
 		public function render_field_settings( $field ) {
-			$this->render_field_general_settings( $field );
-			$this->render_field_validation_settings( $field );
-			$this->render_field_presentation_settings( $field );
+			$field = (array) $field;
+			$this->render_subfields_builder_setting( $field );
+			$this->render_layout_setting( $field );
+			$this->render_button_label_setting( $field );
+
+			// ACF 5 fallback (does not have separate Validation/Presentation tabs).
+			if ( ! function_exists( 'acf_get_combined_field_type_settings_tabs' ) ) {
+				$this->render_field_validation_settings( $field );
+				$this->render_field_presentation_settings( $field );
+			}
 		}
 
 		/**
@@ -174,20 +179,20 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 			$field           = Schema::normalize_field( $field );
 			$supported_types = Subfields::get_supported_types();
 
-			echo '<div class="acf-field acf-field-setting-subfields rpk-subfields-setting" data-name="sub_fields">';
+			echo '<div class="acf-field acf-field-setting-subfields rpk-subfields-setting" data-name="sub_fields" data-setting="repeaterkit_repeater">';
 			echo '<div class="acf-label"><label>' . esc_html__( 'Sub Fields', 'repeaterkit' ) . '</label>';
-			echo '<p class="description">' . esc_html__( 'Configure the fields that will appear inside each repeater row.', 'repeaterkit' ) . '</p></div>';
+			echo '<p class="description">' . esc_html__( 'Configure the fields that will appear inside each repeater row. Drag rows to reorder.', 'repeaterkit' ) . '</p></div>';
 			echo '<div class="acf-input">';
 
 			echo '<div class="rpk-subfields-table-wrap">';
-			echo '<table class="rpk-subfields-table wp-list-table widefat striped">';
+			echo '<table class="rpk-subfields-table widefat">';
 			echo '<thead><tr>';
-			echo '<th class="rpk-col-handle" style="width: 30px;"><span class="screen-reader-text">' . esc_html__( 'Reorder', 'repeaterkit' ) . '</span></th>';
-			echo '<th class="rpk-col-label">' . esc_html__( 'Label', 'repeaterkit' ) . '</th>';
-			echo '<th class="rpk-col-name">' . esc_html__( 'Name', 'repeaterkit' ) . '</th>';
-			echo '<th class="rpk-col-type">' . esc_html__( 'Type', 'repeaterkit' ) . '</th>';
-			echo '<th class="rpk-col-required" style="width: 80px;">' . esc_html__( 'Required', 'repeaterkit' ) . '</th>';
-			echo '<th class="rpk-col-actions" style="width: 80px;">' . esc_html__( 'Actions', 'repeaterkit' ) . '</th>';
+			echo '<th class="rpk-col-handle"><span class="screen-reader-text">' . esc_html__( 'Order', 'repeaterkit' ) . '</span>#</th>';
+			echo '<th class="rpk-col-label">' . esc_html__( 'Field Label', 'repeaterkit' ) . '</th>';
+			echo '<th class="rpk-col-name">' . esc_html__( 'Field Name', 'repeaterkit' ) . '</th>';
+			echo '<th class="rpk-col-type">' . esc_html__( 'Field Type', 'repeaterkit' ) . '</th>';
+			echo '<th class="rpk-col-required">' . esc_html__( 'Required', 'repeaterkit' ) . '</th>';
+			echo '<th class="rpk-col-actions">' . esc_html__( 'Actions', 'repeaterkit' ) . '</th>';
 			echo '</tr></thead>';
 			echo '<tbody class="rpk-subfields-list">';
 
@@ -201,9 +206,18 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 
 			echo '</tbody></table>';
 
-			echo '<div class="rpk-subfields-actions" style="margin-top: 10px;">';
-			echo '<button type="button" class="button button-secondary rpk-add-subfield">' . esc_html__( '+ Add Subfield', 'repeaterkit' ) . '</button>';
+			echo '<div class="rpk-subfields-empty"';
+			if ( $index > 0 ) {
+				echo ' style="display: none;"';
+			}
+			echo '>';
+			echo '<p>' . esc_html__( 'No subfields yet. Click "+ Add Subfield" below to define the columns/fields for each row.', 'repeaterkit' ) . '</p>';
 			echo '</div>';
+
+			echo '<div class="rpk-subfields-footer">';
+			echo '<button type="button" class="button button-primary rpk-add-subfield"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span> ' . esc_html__( 'Add Subfield', 'repeaterkit' ) . '</button>';
+			echo '</div>';
+			echo '</div>'; // .rpk-subfields-table-wrap
 
 			// Hidden template for new subfield row.
 			echo '<template class="rpk-subfield-template">';
@@ -217,11 +231,11 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 			$this->render_subfield_setting_row( $blank_sf, '{index}', $field['prefix'] ?? 'acf_fields', $supported_types );
 			echo '</template>';
 
-			echo '</div></div></div>';
+			echo '</div></div>';
 		}
 
 		/**
-		 * Helper to render one row in the subfield settings table.
+		 * Helper to render one row (plus collapsible options drawer) in the subfield settings table.
 		 *
 		 * @param array      $sf              Subfield configuration.
 		 * @param int|string $index           Row index.
@@ -230,40 +244,130 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 		 * @return void
 		 */
 		protected function render_subfield_setting_row( array $sf, $index, string $prefix, array $supported_types ): void {
-			$row_prefix = "{$prefix}[sub_fields][{$index}]";
-			echo '<tr class="rpk-subfield-row" data-index="' . esc_attr( (string) $index ) . '">';
-			echo '<td class="rpk-col-handle" style="cursor: move; text-align: center;"><span class="dashicons dashicons-menu" aria-hidden="true"></span></td>';
+			$row_prefix   = "{$prefix}[sub_fields][{$index}]";
+			$current_type = $sf['type'] ?? 'text';
+			$row_num      = is_numeric( $index ) ? ( (int) $index + 1 ) : '#';
+
+			// Format choices array back into "value : Label" lines for editing.
+			$choices_text = '';
+			if ( ! empty( $sf['choices'] ) && is_array( $sf['choices'] ) ) {
+				$lines = array();
+				foreach ( $sf['choices'] as $c_val => $c_label ) {
+					$lines[] = ( (string) $c_val === (string) $c_label ) ? (string) $c_val : "{$c_val} : {$c_label}";
+				}
+				$choices_text = implode( "\n", $lines );
+			} elseif ( ! empty( $sf['choices'] ) && is_string( $sf['choices'] ) ) {
+				$choices_text = $sf['choices'];
+			}
+
+			echo '<tr class="rpk-subfield-row" data-index="' . esc_attr( (string) $index ) . '" data-type="' . esc_attr( $current_type ) . '">';
+			echo '<td class="rpk-col-handle" title="' . esc_attr__( 'Drag to reorder', 'repeaterkit' ) . '"><span class="dashicons dashicons-menu" aria-hidden="true"></span><span class="rpk-sf-order">' . esc_html( (string) $row_num ) . '</span></td>';
 
 			// Label.
-			echo '<td>';
-			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[label]" value="' . esc_attr( $sf['label'] ?? '' ) . '" class="rpk-sf-label" placeholder="' . esc_attr__( 'Field Label', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Subfield Label', 'repeaterkit' ) . '" required />';
+			echo '<td class="rpk-col-label">';
+			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[label]" value="' . esc_attr( $sf['label'] ?? '' ) . '" class="rpk-sf-label" placeholder="' . esc_attr__( 'e.g. Question', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Subfield Label', 'repeaterkit' ) . '" />';
 			echo '<input type="hidden" name="' . esc_attr( $row_prefix ) . '[key]" value="' . esc_attr( $sf['key'] ?? '' ) . '" class="rpk-sf-key" />';
 			echo '</td>';
 
 			// Name.
-			echo '<td>';
-			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[name]" value="' . esc_attr( $sf['name'] ?? '' ) . '" class="rpk-sf-name" placeholder="' . esc_attr__( 'field_name', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Subfield Name', 'repeaterkit' ) . '" pattern="[a-zA-Z0-9_-]+" required />';
+			echo '<td class="rpk-col-name">';
+			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[name]" value="' . esc_attr( $sf['name'] ?? '' ) . '" class="rpk-sf-name" placeholder="' . esc_attr__( 'e.g. question', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Subfield Name', 'repeaterkit' ) . '" />';
 			echo '</td>';
 
 			// Type.
-			echo '<td>';
+			echo '<td class="rpk-col-type">';
 			echo '<select name="' . esc_attr( $row_prefix ) . '[type]" class="rpk-sf-type" aria-label="' . esc_attr__( 'Subfield Type', 'repeaterkit' ) . '">';
 			foreach ( $supported_types as $type_slug => $type_label ) {
-				echo '<option value="' . esc_attr( $type_slug ) . '" ' . selected( ( $sf['type'] ?? 'text' ), $type_slug, false ) . '>' . esc_html( $type_label ) . '</option>';
+				echo '<option value="' . esc_attr( $type_slug ) . '" ' . selected( $current_type, $type_slug, false ) . '>' . esc_html( $type_label ) . '</option>';
 			}
 			echo '</select>';
 			echo '</td>';
 
 			// Required.
-			echo '<td style="text-align: center;">';
-			echo '<input type="checkbox" name="' . esc_attr( $row_prefix ) . '[required]" value="1" ' . checked( ! empty( $sf['required'] ), true, false ) . ' aria-label="' . esc_attr__( 'Subfield Required', 'repeaterkit' ) . '" />';
+			echo '<td class="rpk-col-required">';
+			echo '<input type="checkbox" name="' . esc_attr( $row_prefix ) . '[required]" value="1" class="rpk-sf-required" ' . checked( ! empty( $sf['required'] ), true, false ) . ' aria-label="' . esc_attr__( 'Subfield Required', 'repeaterkit' ) . '" />';
 			echo '</td>';
 
 			// Actions.
-			echo '<td style="text-align: center;">';
-			echo '<button type="button" class="button-link button-link-delete rpk-delete-subfield" title="' . esc_attr__( 'Delete Subfield', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Delete Subfield', 'repeaterkit' ) . '"><span class="dashicons dashicons-trash" aria-hidden="true"></span></button>';
+			echo '<td class="rpk-col-actions">';
+			echo '<div class="rpk-sf-actions">';
+			echo '<button type="button" class="rpk-btn-action rpk-toggle-subfield-options" aria-expanded="false" title="' . esc_attr__( 'Subfield Options', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Toggle Subfield Options', 'repeaterkit' ) . '"><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span></button>';
+			echo '<button type="button" class="rpk-btn-action rpk-duplicate-subfield" title="' . esc_attr__( 'Duplicate Subfield', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Duplicate Subfield', 'repeaterkit' ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span></button>';
+			echo '<button type="button" class="rpk-btn-action rpk-action-delete rpk-delete-subfield" title="' . esc_attr__( 'Delete Subfield', 'repeaterkit' ) . '" aria-label="' . esc_attr__( 'Delete Subfield', 'repeaterkit' ) . '"><span class="dashicons dashicons-trash" aria-hidden="true"></span></button>';
+			echo '</div>';
 			echo '</td>';
 
+			echo '</tr>';
+
+			// Collapsible Subfield Options Drawer.
+			$is_choice_type = in_array( $current_type, array( 'select', 'checkbox', 'radio', 'button_group' ), true );
+			$is_number_type = in_array( $current_type, array( 'number', 'range' ), true );
+			$is_media_type  = in_array( $current_type, array( 'image', 'file' ), true );
+			$is_text_type   = in_array( $current_type, array( 'text', 'textarea', 'number', 'email', 'url', 'password' ), true );
+
+			echo '<tr class="rpk-subfield-options-row" data-index="' . esc_attr( (string) $index ) . '" style="display: none;">';
+			echo '<td colspan="6" class="rpk-sf-options-cell">';
+			echo '<div class="rpk-sf-options-grid">';
+
+			// Instructions.
+			echo '<div class="rpk-sf-opt">';
+			echo '<label>' . esc_html__( 'Instructions', 'repeaterkit' ) . '</label>';
+			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[instructions]" value="' . esc_attr( $sf['instructions'] ?? '' ) . '" class="rpk-sf-opt-instructions" placeholder="' . esc_attr__( 'Helpful note for editors...', 'repeaterkit' ) . '" />';
+			echo '</div>';
+
+			// Default Value.
+			echo '<div class="rpk-sf-opt">';
+			echo '<label>' . esc_html__( 'Default Value', 'repeaterkit' ) . '</label>';
+			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[default_value]" value="' . esc_attr( (string) ( $sf['default_value'] ?? '' ) ) . '" class="rpk-sf-opt-default" />';
+			echo '</div>';
+
+			// Placeholder (for text-like fields).
+			echo '<div class="rpk-sf-opt rpk-sf-opt--placeholder" style="' . ( $is_text_type ? '' : 'display:none;' ) . '">';
+			echo '<label>' . esc_html__( 'Placeholder Text', 'repeaterkit' ) . '</label>';
+			echo '<input type="text" name="' . esc_attr( $row_prefix ) . '[placeholder]" value="' . esc_attr( (string) ( $sf['placeholder'] ?? '' ) ) . '" class="rpk-sf-opt-placeholder" />';
+			echo '</div>';
+
+			// Column Width (%).
+			echo '<div class="rpk-sf-opt">';
+			echo '<label>' . esc_html__( 'Column Width (%)', 'repeaterkit' ) . '</label>';
+			echo '<input type="number" min="0" max="100" step="1" name="' . esc_attr( $row_prefix ) . '[wrapper][width]" value="' . esc_attr( (string) ( $sf['wrapper']['width'] ?? '' ) ) . '" class="rpk-sf-opt-width" placeholder="' . esc_attr__( 'Auto', 'repeaterkit' ) . '" />';
+			echo '</div>';
+
+			// Choices (for select, checkbox, radio, button_group).
+			echo '<div class="rpk-sf-opt rpk-sf-opt--full rpk-sf-opt--choices" style="' . ( $is_choice_type ? '' : 'display:none;' ) . '">';
+			echo '<label>' . esc_html__( 'Choices (one per line, e.g. "value : Label")', 'repeaterkit' ) . '</label>';
+			echo '<textarea rows="3" name="' . esc_attr( $row_prefix ) . '[choices]" class="rpk-sf-opt-choices" placeholder="' . esc_attr( "red : Red\nblue : Blue\ngreen : Green" ) . '">' . esc_textarea( $choices_text ) . '</textarea>';
+			echo '</div>';
+
+			// Select-specific toggles.
+			echo '<div class="rpk-sf-opt rpk-sf-opt--select-flags" style="' . ( 'select' === $current_type ? '' : 'display:none;' ) . '">';
+			echo '<label class="rpk-sf-opt-check"><input type="checkbox" name="' . esc_attr( $row_prefix ) . '[allow_null]" value="1" ' . checked( ! empty( $sf['allow_null'] ), true, false ) . ' /> ' . esc_html__( 'Allow Null', 'repeaterkit' ) . '</label>';
+			echo '<label class="rpk-sf-opt-check"><input type="checkbox" name="' . esc_attr( $row_prefix ) . '[multiple]" value="1" ' . checked( ! empty( $sf['multiple'] ), true, false ) . ' /> ' . esc_html__( 'Select Multiple', 'repeaterkit' ) . '</label>';
+			echo '</div>';
+
+			// Number / Range min, max, step.
+			echo '<div class="rpk-sf-opt rpk-sf-opt--number-bounds" style="' . ( $is_number_type ? '' : 'display:none;' ) . '">';
+			echo '<label>' . esc_html__( 'Min / Max / Step', 'repeaterkit' ) . '</label>';
+			echo '<div class="rpk-sf-opt-inline">';
+			echo '<input type="number" step="any" name="' . esc_attr( $row_prefix ) . '[min]" value="' . esc_attr( (string) ( $sf['min'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'Min', 'repeaterkit' ) . '" />';
+			echo '<input type="number" step="any" name="' . esc_attr( $row_prefix ) . '[max]" value="' . esc_attr( (string) ( $sf['max'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'Max', 'repeaterkit' ) . '" />';
+			echo '<input type="number" step="any" name="' . esc_attr( $row_prefix ) . '[step]" value="' . esc_attr( (string) ( $sf['step'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'Step', 'repeaterkit' ) . '" />';
+			echo '</div>';
+			echo '</div>';
+
+			// Return Format (Image / File).
+			$ret_fmt = $sf['return_format'] ?? 'array';
+			echo '<div class="rpk-sf-opt rpk-sf-opt--return-format" style="' . ( $is_media_type ? '' : 'display:none;' ) . '">';
+			echo '<label>' . esc_html__( 'Return Format', 'repeaterkit' ) . '</label>';
+			echo '<select name="' . esc_attr( $row_prefix ) . '[return_format]">';
+			echo '<option value="array" ' . selected( $ret_fmt, 'array', false ) . '>' . esc_html__( 'Array', 'repeaterkit' ) . '</option>';
+			echo '<option value="url" ' . selected( $ret_fmt, 'url', false ) . '>' . esc_html__( 'URL', 'repeaterkit' ) . '</option>';
+			echo '<option value="id" ' . selected( $ret_fmt, 'id', false ) . '>' . esc_html__( 'ID', 'repeaterkit' ) . '</option>';
+			echo '</select>';
+			echo '</div>';
+
+			echo '</div>'; // .rpk-sf-options-grid
+			echo '</td>';
 			echo '</tr>';
 		}
 
@@ -489,12 +593,14 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 
 			echo '<div' . $attrs_string . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
-			// Top toolbar: collapse/expand all and JSON export/import.
+			// Top toolbar: collapse/expand all (block/row only) and JSON export/import.
 			echo '<div class="rpk-toolbar">';
 			echo '<div class="rpk-toolbar__left">';
-			echo '<button type="button" class="button-link rpk-action-collapse-all" aria-expanded="true">' . esc_html__( 'Collapse all', 'repeaterkit' ) . '</button>';
-			echo ' &middot; ';
-			echo '<button type="button" class="button-link rpk-action-expand-all">' . esc_html__( 'Expand all', 'repeaterkit' ) . '</button>';
+			if ( 'table' !== $layout ) {
+				echo '<button type="button" class="button-link rpk-action-collapse-all" aria-expanded="true">' . esc_html__( 'Collapse all', 'repeaterkit' ) . '</button>';
+				echo ' &middot; ';
+				echo '<button type="button" class="button-link rpk-action-expand-all">' . esc_html__( 'Expand all', 'repeaterkit' ) . '</button>';
+			}
 			echo '</div>';
 			echo '<div class="rpk-toolbar__right">';
 			echo '<button type="button" class="button-link rpk-action-export" title="' . esc_attr__( 'Export rows as JSON', 'repeaterkit' ) . '">' . esc_html__( 'Export JSON', 'repeaterkit' ) . '</button>';
@@ -637,7 +743,8 @@ if ( ! class_exists( 'RepeaterKit_Field' ) && class_exists( 'acf_field' ) ) :
 				echo '<div class="rpk-row__body" id="rpk-content-' . esc_attr( $row_id ) . '">';
 				echo '<input type="hidden" name="' . esc_attr( $input_prefix ) . '[_rpk_id]" value="' . esc_attr( $row_id ) . '" />';
 
-				echo '<div class="rpk-row__fields acf-fields -border">';
+				$fields_class = ( 'row' === $layout ) ? 'rpk-row__fields acf-fields -left -border' : 'rpk-row__fields acf-fields -border';
+				echo '<div class="' . esc_attr( $fields_class ) . '">';
 				foreach ( $field['sub_fields'] as $sf ) {
 					$val = $values[ $sf['name'] ] ?? ( $sf['default_value'] ?? '' );
 					Subfields::render_subfield( $sf, $input_prefix, $val, 'block', $row_id );

@@ -227,16 +227,36 @@
    ========================================================================== */
 
 .rpk-repeater--row .rpk-rows-list {
-	padding: 8px;
+	padding: 10px;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 10px;
 }
 
 .rpk-row--row {
-	border: 1px solid #dcdcde;
+	border: 1px solid #c3c4c7;
 	background: #fff;
-	padding: 8px;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.rpk-row--row .rpk-row__fields.acf-fields.-left > .acf-field {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 10px 12px;
+}
+
+.rpk-row--row .rpk-row__fields.acf-fields.-left > .acf-field > .acf-label {
+	width: 22%;
+	min-width: 120px;
+	flex-shrink: 0;
+	margin: 0;
+	padding-top: 4px;
+}
+
+.rpk-row--row .rpk-row__fields.acf-fields.-left > .acf-field > .acf-input {
+	flex: 1;
+	min-width: 0;
 }
 
 /* ==========================================================================
@@ -334,48 +354,230 @@
 }
 
 /* ==========================================================================
-   Subfield Builder (Settings Screen)
+   Subfield Builder (ACF Field Group Settings Screen)
    ========================================================================== */
+
+.acf-field-settings .rpk-subfields-setting {
+	width: 100% !important;
+	max-width: 100% !important;
+	flex-basis: 100% !important;
+	box-sizing: border-box;
+}
+
+.acf-field-settings .rpk-subfields-setting > .acf-input {
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box;
+}
 
 .rpk-subfields-table-wrap {
 	margin-top: 6px;
 	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	overflow: hidden;
+	box-sizing: border-box;
 }
 
 .rpk-subfields-table {
-	border: none;
-	box-shadow: none;
-	margin: 0;
-	width: 100%;
+	border: none !important;
+	box-shadow: none !important;
+	margin: 0 !important;
+	width: 100% !important;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.rpk-subfields-table th,
+.rpk-subfields-table td {
+	box-sizing: border-box;
+	padding: 8px 10px;
+	vertical-align: middle;
 }
 
 .rpk-subfields-table th {
 	font-size: 12px;
-	color: #2c3338;
-	background: #f0f0f1;
+	font-weight: 600;
+	color: #1d2327;
+	background: #f6f7f7;
+	border-bottom: 1px solid #dcdcde;
+	text-align: left;
+}
+
+.rpk-subfields-table .rpk-col-handle {
+	width: 54px;
+	text-align: center;
+}
+
+.rpk-subfields-table td.rpk-col-handle {
+	cursor: move;
+	color: #50575e;
+	user-select: none;
+}
+
+.rpk-subfields-table td.rpk-col-handle .dashicons {
+	vertical-align: middle;
+	margin-right: 2px;
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.rpk-subfields-table .rpk-sf-order {
+	font-size: 12px;
+	font-weight: 600;
+	color: #3c434a;
+}
+
+.rpk-subfields-table .rpk-col-label {
+	width: 28%;
+}
+
+.rpk-subfields-table .rpk-col-name {
+	width: 24%;
+}
+
+.rpk-subfields-table .rpk-col-type {
+	width: 24%;
+}
+
+.rpk-subfields-table .rpk-col-required {
+	width: 74px;
+	text-align: center;
+}
+
+.rpk-subfields-table .rpk-col-actions {
+	width: 106px;
+	text-align: center;
 }
 
 .rpk-subfield-row td {
-	vertical-align: middle;
+	border-bottom: 1px solid #f0f0f1;
+	background: #fff;
+}
+
+.rpk-subfield-row:hover td {
+	background: #fbfbfb;
+}
+
+.rpk-subfield-row.ui-sortable-helper {
+	display: table;
+	background: #f0f6fc;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 .rpk-subfield-row input[type="text"],
 .rpk-subfield-row select {
-	width: 100%;
-	max-width: 100%;
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	box-sizing: border-box;
+	margin: 0;
 }
 
-.rpk-subfields-actions .rpk-add-subfield {
-	color: #135e96 !important;
-	border-color: #2271b1 !important;
-	background: #f6f7f7 !important;
+.rpk-sf-actions {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
 }
 
-.rpk-subfields-actions .rpk-add-subfield:hover,
-.rpk-subfields-actions .rpk-add-subfield:focus {
-	color: #0a4b78 !important;
-	border-color: #0a4b78 !important;
-	background: #f0f0f1 !important;
+.rpk-toggle-subfield-options[aria-expanded="true"] {
+	background: #e5f0fa;
+	border-color: #2271b1;
+	color: #135e96;
+}
+
+.rpk-subfield-options-row > td.rpk-sf-options-cell {
+	background: #f9f9fa;
+	border-bottom: 1px solid #dcdcde;
+	padding: 12px 14px;
+}
+
+.rpk-sf-options-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.rpk-sf-opt {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.rpk-sf-opt--full {
+	grid-column: 1 / -1;
+}
+
+.rpk-sf-opt > label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #2c3338;
+}
+
+.rpk-sf-opt input[type="text"],
+.rpk-sf-opt input[type="number"],
+.rpk-sf-opt select,
+.rpk-sf-opt textarea {
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box;
+}
+
+.rpk-sf-opt-inline {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.rpk-sf-opt--select-flags {
+	flex-direction: row;
+	align-items: center;
+	gap: 16px;
+	padding-top: 18px;
+}
+
+.rpk-sf-opt-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 500 !important;
+	cursor: pointer;
+}
+
+.rpk-subfields-empty {
+	padding: 18px 14px;
+	text-align: center;
+	background: #fafafa;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.rpk-subfields-empty p {
+	margin: 0;
+	color: #50575e;
+	font-style: italic;
+}
+
+.rpk-subfields-footer {
+	padding: 10px 12px;
+	background: #f6f7f7;
+	border-top: 1px solid #dcdcde;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.rpk-subfields-footer .rpk-add-subfield {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.rpk-subfields-footer .rpk-add-subfield .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
 }
 
 /* ==========================================================================

@@ -2,9 +2,9 @@
 Contributors: shubhadipbhowmikdev
 Tags: acf, repeater, custom fields, repeater field, scf
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -234,6 +234,13 @@ Your saved post data remains completely safe in your database. If you uninstall 
 
 == Changelog ==
 
+= 1.0.1 =
+* Fixed duplicate field settings tabs in ACF 6+ Field Group editor and restored default Layout selection.
+* Redesigned Sub Fields builder table for full-width alignment, clean input sizing, and drag-and-drop reordering.
+* Added expandable Subfield Options drawer for Choices (Select, Checkbox, Radio, Button Group), Instructions, Placeholder, Default Value, Column Width (%), Min/Max/Step, and Return Format.
+* Added Duplicate Subfield button and live Collapsed Row Summary dropdown syncing.
+* Improved Row layout in the post editor with left-aligned subfield labels and preserved select/textarea values on row duplication.
+
 = 1.0.0 =
 * Initial public release on WordPress.org.
 * Integrated `repeaterkit_repeater` field type with Table, Block, and Row layouts.
@@ -245,6 +252,9 @@ Your saved post data remains completely safe in your database. If you uninstall 
 * Zero external network calls and 100% privacy compliance.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Major UI and usability update for the ACF 6+ Field Group editor: fixes duplicate settings, redesigns the Sub Fields builder, adds subfield Choices/options support, and improves Row layout.
 
 = 1.0.0 =
 Initial public release of RepeaterKit. Enjoy fast, accessible repeaters on ACF Free and Secure Custom Fields!

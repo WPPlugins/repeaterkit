@@ -4,6 +4,21 @@ All notable changes to RepeaterKit are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-17
+
+### Fixed
+- Fixed duplicate field settings rendering in ACF 6+ General tab (`render_field_settings` vs `render_field_general_settings`).
+- Fixed Layout radio button selection state caused by duplicate field settings markup.
+- Fixed Sub Fields builder table layout overflowing its container and squeezing Label/Name inputs.
+- Fixed Sub Fields drag-and-drop reordering and automatic row re-indexing.
+- Preserved `<select>` and `<textarea>` values when duplicating repeater rows in the post editor.
+- Improved Row layout in the post editor with ACF-native left-aligned labels (`-left`).
+
+### Added
+- Collapsible Subfield Options drawer in the Field Group editor for Choices (Select, Checkbox, Radio, Button Group), Instructions, Default Value, Placeholder, Column Width (%), Min/Max/Step, and Return Format.
+- Duplicate Subfield action and live sync of Collapsed Row Summary Field options.
+- Hidden Collapse/Expand All toolbar buttons when Table layout is active.
+
 ## [1.0.0] - 2026-10-29
 
 ### Added
